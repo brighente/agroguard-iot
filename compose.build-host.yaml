@@ -1,0 +1,9 @@
+# Alternativa para hosts cujo DNS da rede bridge do Docker está indisponível.
+# Aplica-se somente à rede usada durante o build; não altera a rede dos serviços.
+services:
+  backend:
+    build:
+      network: host
+  frontend:
+    build:
+      network: host

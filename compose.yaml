@@ -1,0 +1,86 @@
+name: agroguard
+
+services:
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    restart: unless-stopped
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:-agroguard}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-agroguard-mqtt-local}
+    entrypoint: ["/bin/sh", "/bootstrap.sh"]
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mosquitto/bootstrap.sh:/bootstrap.sh:ro
+      - mqtt_data:/mosquitto/data
+    ports:
+      - "${MQTT_BIND_IP:-127.0.0.1}:${MQTT_PORT:-1883}:1883"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'mosquitto_pub -h 127.0.0.1 -u "$$MQTT_USERNAME" -P "$$MQTT_PASSWORD" -t agroguard/health -m ok',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      target: backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: file:/data/agroguard.db
+      MQTT_URL: mqtt://mqtt:1883
+      MQTT_USERNAME: ${MQTT_USERNAME:-agroguard}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-agroguard-mqtt-local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-agroguard-local-2026}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DEVICE_ID: ${DEVICE_ID:-estufa-fisica-01}
+    volumes:
+      - database:/data
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND_IP:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # Hora para o ESP32: redes como a da universidade bloqueiam NTP externo.
+  ntp:
+    image: node:24-bookworm-slim
+    restart: unless-stopped
+    command: ["node", "/ntp-server.mjs"]
+    volumes:
+      - ./infra/ntp-server.mjs:/ntp-server.mjs:ro
+    ports:
+      - "${MQTT_BIND_IP:-127.0.0.1}:123:123/udp"
+
+volumes:
+  database:
+  mqtt_data:
