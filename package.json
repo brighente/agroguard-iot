@@ -1,0 +1,36 @@
+{
+  "name": "agroguard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:server": "prisma generate --schema backend/prisma/schema.prisma && tsc -p tsconfig.server.json",
+    "build:web": "tsc -p frontend/tsconfig.json && vite build frontend --config frontend/vite.config.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "start": "node dist/backend/src/index.js",
+    "migrate": "prisma migrate deploy --schema backend/prisma/schema.prisma"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@prisma/client": "6.19.0",
+    "fastify": "^5.6.2",
+    "mqtt": "^5.14.1",
+    "prisma": "6.19.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.1.12"
+  },
+  "overrides": {
+    "effect": "^3.20.0",
+    "deepmerge-ts": "^8.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@vitejs/plugin-react": "^5.1.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2"
+  }
+}
