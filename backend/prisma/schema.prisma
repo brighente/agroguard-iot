@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Reading {
+  id              Int      @id @default(autoincrement())
+  deviceId        String
+  source          String
+  bootId          String
+  sequence        Int
+  measuredAt      DateTime
+  receivedAt      DateTime @default(now())
+  temperature     Float?
+  humidity        Float?
+  sensorValid     Boolean
+  fanOn           Boolean
+  level           String
+  elevatedSeconds Int
+  configVersion   Int
+
+  @@unique([deviceId, bootId, sequence])
+  @@index([deviceId, measuredAt])
+}
+
+model Alert {
+  id        Int       @id @default(autoincrement())
+  deviceId  String
+  source    String
+  level     String
+  message   String
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+
+  @@index([deviceId, startedAt])
+}
+
+model DeviceConfiguration {
+  id          Int       @id @default(autoincrement())
+  deviceId    String
+  version     Int
+  payload     String
+  status      String    @default("pending")
+  createdAt   DateTime  @default(now())
+  appliedAt   DateTime?
+
+  @@unique([deviceId, version])
+}
+
+model Session {
+  tokenHash String   @id
+  expiresAt DateTime
+}
